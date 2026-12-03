@@ -33,24 +33,25 @@ jobs:
             test -f "database-skills/skills/$skill/SKILL.md"
           done
           test -d planetscale-skills
-          for skill in \
-            00-safe-orchestrator \
-            01-readonly-inventory \
-            02-vitess-safety-review \
-            03-postgres-safety-review \
-            04-query-insights-and-tags \
-            05-traffic-control-recommendations \
-            06-webhook-automation-recommendations \
-            07-schema-recommendations-agent-loop \
-            08-codebase-sqlcommenter-instrumentation \
-            09-mcp-agent-operating-model \
-            10-customer-report-template \
-            11-change-gates-and-approval-contract \
-            12-best-practices-matrix \
-            13-autonomous-execution-mode \
-            14-pscale-cli-automation; do
-            test -f "planetscale-skills/$skill/SKILL.md"
+          # Upstream renames skill folders (00-safe-orchestrator became
+          # planetscale-safe-orchestrator), so check the layout instead of a
+          # fixed list: at least one skill, and every folder except script/
+          # has a SKILL.md.
+          shopt -s nullglob
+          skills=(planetscale-skills/*/SKILL.md)
+          if [ "${#skills[@]}" -eq 0 ]; then
+            echo "::error::No skills found under planetscale-skills/"
+            exit 1
+          fi
+          for dir in planetscale-skills/*/; do
+            name="$(basename "$dir")"
+            [ "$name" = script ] && continue
+            if [ ! -f "$dir/SKILL.md" ]; then
+              echo "::error::planetscale-skills/$name has no SKILL.md"
+              exit 1
+            fi
           done
+          echo "Found ${#skills[@]} skills in planetscale-skills/"
 
       - name: Capture updated synced SHAs
         id: after
