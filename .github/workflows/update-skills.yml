@@ -90,6 +90,7 @@ jobs:
         with:
           branch: chore/update-skills-submodules
           delete-branch: true
+          sign-commits: true
           title: "chore: update vendored skills"
           commit-message: "chore: update vendored skills"
           body: |
