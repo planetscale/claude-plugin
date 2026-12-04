@@ -39,7 +39,15 @@ To pull the latest upstream skills into this repository:
 bash scripts/sync-skills.sh
 ```
 
-Commit the resulting content and `.skills-versions.json` changes.
+Then bump the plugin version, so people who already installed the plugin receive the update:
+
+```bash
+bash scripts/bump-version.sh
+```
+
+Claude Code updates an installed plugin when the `version` in `.claude-plugin/plugin.json` changes.
+
+Commit the resulting content, `.skills-versions.json`, `.claude-plugin/plugin.json`, and `CHANGELOG.md` changes.
 
 ### Local testing
 
@@ -60,6 +68,7 @@ When upstream `main` has new commits, the workflow opens or updates a PR that co
 
 - Updated vendored files under `database-skills/` and/or `planetscale-skills/`
 - Updated `.skills-versions.json`
+- A patch version bump in `.claude-plugin/plugin.json` and a matching `CHANGELOG.md` entry, so existing installs receive the update
 
 ### Alternative (development only)
 

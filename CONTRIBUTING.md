@@ -16,7 +16,7 @@ Do not edit the vendored copies under `database-skills/` or `planetscale-skills/
 bash scripts/sync-skills.sh
 ```
 
-That updates the vendored trees and [`.skills-versions.json`](.skills-versions.json). Weekly automation also opens PRs when upstream `main` moves.
+That updates the vendored trees and [`.skills-versions.json`](.skills-versions.json). Follow it with `bash scripts/bump-version.sh`: Claude Code only updates existing installs when the plugin version changes. Weekly automation also opens PRs when upstream `main` moves, and bumps the version for you.
 
 ## Pull requests
 
