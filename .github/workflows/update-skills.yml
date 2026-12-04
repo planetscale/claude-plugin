@@ -84,8 +84,6 @@ jobs:
           echo "skills_after_sha=$SKILLS_AFTER_SHA" >> "$GITHUB_OUTPUT"
           echo "skills_compare_url=$SKILLS_COMPARE_URL" >> "$GITHUB_OUTPUT"
 
-      # Claude Code only updates an installed plugin when the version in
-      # plugin.json changes, so a sync without a bump reaches new installs only.
       - name: Bump plugin version so existing installs receive the update
         id: bump
         if: steps.meta.outputs.changed == 'true'

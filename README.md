@@ -45,7 +45,7 @@ Then bump the plugin version, so people who already installed the plugin receive
 bash scripts/bump-version.sh
 ```
 
-Claude Code only updates an installed plugin when the `version` in `.claude-plugin/plugin.json` changes. Without a bump, new skills reach new installs only.
+Claude Code updates an installed plugin when the `version` in `.claude-plugin/plugin.json` changes.
 
 Commit the resulting content, `.skills-versions.json`, `.claude-plugin/plugin.json`, and `CHANGELOG.md` changes.
 

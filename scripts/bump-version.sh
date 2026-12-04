@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Bump the plugin's patch version and add a changelog entry for a skills sync.
 #
-# Claude Code only replaces an installed plugin's files when the version in
-# .claude-plugin/plugin.json changes. Without a bump, a skills update reaches
-# new installs only and existing installs keep the old skills.
+# Claude Code updates an installed plugin when the version in
+# .claude-plugin/plugin.json changes.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
