@@ -293,6 +293,9 @@ Verified interface notes (recheck against the docs when a command fails):
   Vitess read-only regions with each region's slug, cluster size, and replica
   count. This is inventory; creating region-scoped passwords or changing
   read-only-region topology is not.
+- Record each Vitess keyspace's read-only (`rdonly`) replica count from the
+  Clusters page or keyspace details. Running `pscale keyspace resize ...
+  --rdonly-replicas <n>` is a billed topology change, not inventory.
 - `pscale branch vtgate show <database> <branch>` and
   `pscale branch vtgate resize status <database> <branch>` are read-only ways
   to capture Vitess VTGate size/count/autoscaling configuration and pending
@@ -324,7 +327,10 @@ Verified interface notes (recheck against the docs when a command fails):
 - Vitess deploy request inspection: `pscale deploy-request queue <database>`,
   `pscale deploy-request operations <database> <number>`, and
   `pscale deploy-request deployment <database> <number>` are read-only
-  inventory commands. `pscale deploy-request throttler update ...` is a
+  inventory commands. Over MCP, `planetscale_list_deploy_requests`,
+  `planetscale_get_deploy_request`, and `planetscale_list_deploy_operations`
+  return the same read-only deploy request and operation details.
+  `pscale deploy-request throttler update ...` is a
   mutation and is outside read-only inventory.
 - Vitess MoveTables workflow inventory: prefer
   `pscale branch vtctl move-tables list <database> <branch> --org <org> --format json`
@@ -457,6 +463,11 @@ Record:
   organization.
 - Organization SSO status, SSO email domains, and whether role management is
   delegated to the identity provider when that state is in scope.
+- When role management is delegated to the identity provider, recent SSO and
+  directory-sync role or team changes from the List SSO changes API
+  (`GET /organizations/{organization}/sso/changes`, last 90 days; needs
+  `manage_sso` plus member read access). Summarize by change type and reason
+  rather than copying member emails or IdP groups into reports.
 - Whether organization MFA is required for members when organization security
   posture is in scope.
 - Whether operators and automation use predefined or custom organization roles.
@@ -700,6 +711,9 @@ For Postgres only, record:
 - Whether PgBouncer is used for appropriate workloads.
 - Whether dedicated PgBouncers are managed in Terraform, including size,
   target, replica count, and parameter overrides when present.
+- Whether dedicated PgBouncer counts per availability zone
+  (`replicas_per_zone`, Beta in the API) match where client connections arrive,
+  without leaving any zone too thin to absorb failover traffic.
 - Whether dedicated replica PgBouncers use availability-zone affinity when the
   application's locality and failover requirements justify it.
 - Whether Postgres logs show relevant ERROR/WARNING entries, checkpoint
@@ -715,6 +729,8 @@ For Postgres only, record:
   planned work and failover-tolerance validation.
 - The weekly maintenance window, any pending restart-requiring maintenance,
   notice/deadline state, and whether the schedule has been rescheduled.
+- The **Failover strategy** parameter (`manual` or default) and whether a
+  planned-maintenance switchover is pending operator action.
 - Current storage configuration: minimum storage, maximum storage,
   autoscaling state, IOPS, throughput, and whether Terraform or another
   infrastructure-as-code source owns those settings.
