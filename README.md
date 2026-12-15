@@ -31,23 +31,7 @@ Skills are **vendored** into this repository so Claude plugin installs work on a
 
 Pinned upstream SHAs are recorded in [`.skills-versions.json`](.skills-versions.json).
 
-### Manual one-off update
-
-To pull the latest upstream skills into this repository:
-
-```bash
-bash scripts/sync-skills.sh
-```
-
-Then bump the plugin version, so people who already installed the plugin receive the update:
-
-```bash
-bash scripts/bump-version.sh
-```
-
-Claude Code updates an installed plugin when the `version` in `.claude-plugin/plugin.json` changes.
-
-Commit the resulting content, `.skills-versions.json`, `.claude-plugin/plugin.json`, and `CHANGELOG.md` changes.
+For a local preview, use the [shared builder](https://github.com/planetscale/skills/blob/main/.github/plugin-sync.md) in a disposable checkout.
 
 ### Local testing
 
@@ -60,15 +44,11 @@ claude --plugin-dir .
 1. Run `/mcp` to verify the `planetscale` MCP server is loaded (will require authentication).
 2. Run `/skills` to verify the database and PlanetScale skills are loaded.
 
-### Automated weekly updates
+### Weekly updates
 
-GitHub Actions runs `.github/workflows/update-skills.yml` weekly and also supports manual runs (`workflow_dispatch`).
+The [shared workflow](https://github.com/planetscale/skills/actions/workflows/sync-plugins.yml) checks both upstream repositories every Monday at 09:00 UTC. It opens or refreshes one PR containing the updated skills, MCP configuration, changelog and patch version when something changes. Make skill edits upstream.
 
-When upstream `main` has new commits, the workflow opens or updates a PR that contains:
-
-- Updated vendored files under `database-skills/` and/or `planetscale-skills/`
-- Updated `.skills-versions.json`
-- A patch version bump in `.claude-plugin/plugin.json` and a matching `CHANGELOG.md` entry, so existing installs receive the update
+The new version becomes available from this repository when the PR merges.
 
 ### Alternative (development only)
 
