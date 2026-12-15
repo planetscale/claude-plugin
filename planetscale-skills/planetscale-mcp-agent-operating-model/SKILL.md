@@ -192,7 +192,11 @@ Allowed by default:
   metadata.
 - Read branch metadata.
 - Read deletion-protection state.
-- Inspect deploy request queue, operations, and deployment details.
+- Inspect deploy request queue, operations, and deployment details. Over MCP,
+  use the read-only `planetscale_list_deploy_requests`,
+  `planetscale_get_deploy_request`, and `planetscale_list_deploy_operations`
+  tools. They cannot open, approve, queue, deploy, or cut over a deploy
+  request; those stay approval-gated.
 - Read Vitess maintenance schedules and migration throttler state.
 - Read live connections when the client has the live-connections permission
   for the target branch.
@@ -272,7 +276,8 @@ Not allowed by default (the review-gate actions and non-reviewable mutations):
 - Change maintenance windows or reschedule restart-requiring maintenance.
 - Change storage limits, autoscaling, IOPS, or throughput.
 - Change IP restrictions or private connectivity.
-- Create, resize, retarget, or delete dedicated PgBouncers.
+- Create, resize, retarget, or delete dedicated PgBouncers, or change their
+  per-availability-zone counts.
 - Create, update, or delete backup policies.
 - Change a backup's protected status.
 - Export authentication-attempt reports unless the operator approved the
@@ -464,7 +469,9 @@ For read queries:
   failover capacity.
 - Add source tags/comments for agent work.
 - Avoid unbounded scans.
-- Avoid `EXPLAIN ANALYZE` on production unless explicitly approved.
+- Avoid `EXPLAIN ANALYZE` on production unless explicitly approved. For
+  Postgres, start from the captured plans `planetscale_get_branch_insights`
+  returns for notable executions of a query pattern.
 - Limit result sizes.
 - Avoid querying sensitive columns unless required and approved.
 - For Postgres tables with row-level security, remember that the MCP read role

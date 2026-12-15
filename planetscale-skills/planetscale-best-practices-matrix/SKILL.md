@@ -211,6 +211,12 @@ Recommend:
 - For CLI automation, use `pscale org sso show` and
   `pscale org sso domain list` as read-only checks; service tokens need
   `manage_sso` for the broader SSO command family.
+- When IdP-managed roles look wrong, read the 90-day SSO log (Settings →
+  Authentication) or the List SSO changes API
+  (`GET /organizations/{organization}/sso/changes`) to see which SSO login or
+  directory sync changed a role or team and why. The API needs `manage_sso`
+  plus member read access and returns member emails and IdP groups, so treat
+  its output as personal data.
 
 ### Organization custom roles
 
@@ -444,6 +450,19 @@ region-scoped routing only when a fixed read-only region is required;
 otherwise nearest-replica routing may be more appropriate. Creating
 region-scoped passwords or changing read-only-region cluster shape requires
 approval.
+
+### Vitess read-only replicas
+
+Recommend Vitess read-only (`rdonly`) replicas in the primary region for
+analytics, reports, ETL, and other heavy reads that should not slow the
+replicas serving the application. Clients opt in with `<keyspace>@rdonly` or
+`USE @rdonly` on a Primary-type, Read-only-role password; queries fail with
+`no healthy tablet available` instead of falling back when no healthy
+read-only replica exists for a shard. They add no availability or write
+durability, cannot coexist with read-only regions, and are not copied to new
+branches or restores. Use two or more per shard when failures during
+restarts are unacceptable. Changing the count is a billed, approval-required
+topology change.
 
 ### VTGate capacity
 
@@ -763,8 +782,11 @@ the no-replica behavior where the branch restarts in place.
 Recommend verifying each branch's weekly maintenance window, pending
 restart-requiring maintenance notices, deadline, reschedule state, and
 operations owner. Align restart windows with staffed low-traffic periods and
-capture who receives the 7-day and 3-day administrator emails. Maintenance
-window or reschedule changes require approval.
+capture who receives the 7-day and 3-day administrator emails. Record the
+**Failover strategy** parameter: `manual` makes planned maintenance wait for an
+operator to start the primary switchover (banner, CLI, or API), while emergency
+failovers still happen immediately. Maintenance window, failover strategy, or
+reschedule changes, and starting a pending switchover, require approval.
 
 ### Minor versions and security maintenance
 
@@ -811,7 +833,8 @@ data and require explicit approval before generating or uploading one.
 
 Recommend where connection churn or serverless/edge behavior creates pressure,
 subject to transaction-pooling limitations. For dedicated PgBouncers, inventory
-target, size, replica count, affinity, and resize state with
+target, size, replica count (including per-availability-zone counts), affinity,
+and resize state with
 `pscale pgbouncer list/show`; create, resize, retarget, and delete through a
 named change plan. If Terraform is the customer's source of truth, recommend
 `planetscale_postgres_bouncer` for dedicated PgBouncers so size, target,
@@ -822,6 +845,12 @@ For dedicated replica PgBouncers, review whether availability-zone affinity is
 enabled and whether it matches locality and failover goals. Switching affinity
 after creation is supported, but it changes routing behavior and requires
 approval.
+
+PgBouncer counts can differ per availability zone (dashboard, or the
+`replicas_per_zone` field, Beta, in the API). When most connections arrive in
+one zone, recommend adding PgBouncers there rather than in every zone, while
+keeping enough capacity elsewhere for zone failover. Changing per-zone counts
+requires approval like any other resize.
 
 ### Private connectivity and IP restrictions
 

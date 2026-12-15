@@ -378,6 +378,12 @@ Check:
 - Whether the scheduled maintenance has already been moved, and how many
   reschedule attempts remain when that information is available.
 - Whether an operations owner will be available during the selected window.
+- The branch's **Failover strategy** parameter. With `manual`, planned
+  maintenance restarts replicas, then waits with a pending-switchover banner
+  until someone starts the switchover from the banner, CLI, or API. Emergency
+  failovers (primary failure, node going away) still happen immediately.
+- Whether a `manual` branch currently has a pending switchover and who owns
+  starting it.
 
 Recommend:
 
@@ -392,9 +398,14 @@ Recommend:
   application readiness before the window.
 - Do not treat every maintenance window as a restart; routine maintenance can
   run in the window without restarting Postgres.
+- Consider `manual` failover strategy when the team needs to control the
+  moment of the planned primary switchover; pair it with an owner and runbook
+  so pending switchovers do not stall maintenance. Do not rely on it to defer
+  emergency failovers.
 
-Do not change the maintenance window or reschedule maintenance without
-approval.
+Do not change the maintenance window, the failover strategy parameter, or
+reschedule maintenance without approval. Starting a pending switchover is an
+availability-impacting operation that also requires approval.
 
 ## Minor versions and security maintenance
 
@@ -417,6 +428,37 @@ Recommend:
   customer-applied database setting.
 - Coordinate any restart-requiring maintenance with the customer’s approved
   maintenance-window process.
+
+## Major version upgrades
+
+PlanetScale Postgres upgrades major versions (currently 17 to 18, latest minor
+only) on a dedicated read replica, not on the primary cluster. The upgrade
+detaches the replica into a new primary, upgrades it, and rebuilds its other
+replicas; the old database stays available.
+
+Check:
+
+- Whether a dedicated read replica exists or must be provisioned for the
+  upgrade.
+- The cutover path: logical replication from the old primary (recommended for
+  most production databases) or a write freeze until the replica catches up.
+- For logical replication: every table has a primary key, failover-enabled
+  slots are configured, no DDL runs on the primary until cutover, slot WAL
+  retention on the primary is monitored, and sequence values are copied
+  before cutover.
+- Extension compatibility, since extensions are updated to their latest
+  versions during the upgrade.
+
+Recommend:
+
+- Cut over only after the upgraded branch's replicas are rebuilt and its first
+  backup completes. Until then it runs without HA and cannot be restored from
+  backup or PITR; PITR also cannot restore across the upgrade.
+- Drop the upgrade subscription, slot, publication, and replication role after
+  cutover.
+
+Do not upgrade a dedicated read replica's major version without approval. It
+has the same irreversible detach effects as detaching the replica.
 
 Do not reschedule maintenance or change version-related settings without approval.
 
@@ -492,11 +534,15 @@ Check:
 - Whether connection pool size matches runtime and deployment model.
 - Whether serverless or edge environments can create connection storms.
 - Dedicated PgBouncer topology from `pscale pgbouncer list/show`: target
-  (`primary`, `replica`, or affinity mode), size, replica count, and current
-  resize state.
+  (`primary`, `replica`, or affinity mode), size, replica count (including
+  any per-availability-zone counts), and current resize state.
 - Whether dedicated PgBouncers are dashboard-managed or Terraform-managed,
   and whether the configured size, target, replica count, and parameter
   overrides match the workload.
+- Whether per-zone PgBouncer counts (`replicas_per_zone`, Beta in the API)
+  match where client connections actually arrive: zones receiving most
+  connections may need more PgBouncers, while uneven counts can leave a zone
+  under-pooled if traffic shifts there during a failover or zone outage.
 - Whether dedicated replica PgBouncers target primary, replica, or
   replica-with-availability-zone-affinity, and whether affinity still matches
   the application's locality and failover requirements.
@@ -539,6 +585,11 @@ Recommend:
   PgBouncers with `planetscale_postgres_bouncer` so size, target (`primary`,
   `replica`, or `replica_az_affinity`), replica count, and parameter overrides
   are reviewed as infrastructure code and drift is detected.
+- When most connections arrive in one availability zone, consider adding
+  dedicated PgBouncers only in that zone (dashboard, or `replicas_per_zone`
+  (Beta) in the API) instead of scaling every zone. Keep enough PgBouncers in
+  other zones to absorb traffic during zone failures, and treat per-zone count
+  changes as pooling changes that need an approved change plan.
 - For dedicated replica PgBouncers, enable or disable connection availability
   zone affinity deliberately: it can now be switched after creation, but it
   changes connection routing behavior and should be reviewed like other pooling
@@ -575,8 +626,8 @@ Recommend:
   with Insights `egressBytes`, application deploys, workload changes, and
   network posture before recommending traffic or connectivity changes.
 
-Do not change network restrictions, PgBouncer targets, or PgBouncer affinity
-without approval. Network and pooling changes can break application
+Do not change network restrictions, PgBouncer targets, PgBouncer affinity, or
+per-zone PgBouncer counts without approval. Network and pooling changes can break application
 connectivity or shift traffic unexpectedly. Do not cancel running queries or
 terminate connections from the dashboard without explicit approval for the
 named branch/session; those actions can interrupt application work.

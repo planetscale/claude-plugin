@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.4](https://github.com/planetscale/claude-plugin/compare/v1.1.3...v1.1.4) (2026-12-15)
+
+
+### Miscellaneous Chores
+
+* update vendored skills (database-skills `f6ed002`, planetscale-skills `6fbdefc`)
+
 ## [1.1.3](https://github.com/planetscale/claude-plugin/compare/v1.1.2...v1.1.3) (2026-12-08)
 
 
