@@ -2,7 +2,7 @@
   "database-skills": {
     "repository": "https://github.com/planetscale/database-skills",
     "ref": "main",
-    "sha": "f6ed002d03084cb39c01d1d58904d47a36f5322a"
+    "sha": "c8f8149737c2928c67c3888dc716d98acb129c14"
   },
   "planetscale-skills": {
     "repository": "https://github.com/planetscale/skills",
